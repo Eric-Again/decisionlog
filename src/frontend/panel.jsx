@@ -1,43 +1,51 @@
 import React, { useEffect, useState } from "react";
-import ForgeReconciler, { Text, Section, useProductContext } from "@forge/react";
-import { invoke } from "@forge/bridge";
+import ForgeReconciler, { Text, Box } from "@forge/react";
+import { invoke, view } from "@forge/bridge";
 
-// Jira issue panel: past decisions that touch this issue's topic,
-// so the team sees what was already decided before re-deciding it.
+// NOTE (2026-11-28): same fix as TriageGhost — the first version
+// imported `useProductContext` and `Section` from "@forge/react",
+// but the installed @forge/react 1.1.0 exports NEITHER, so the
+// component would throw on first render and the panel/macro would
+// stay blank with zero function invocations. Context now comes
+// from `view.getContext()` (@forge/bridge), and Box is the
+// container (UI Kit 2 replaced Section with Box).
 const App = () => {
-  const context = useProductContext();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    invoke("getRelated", { context }).then(setData).catch((e) => setError(String(e)));
-  }, [context]);
+    view
+      .getContext()
+      .then((context) => invoke("getRelated", { context }))
+      .then(setData)
+      .catch((e) => setError(String(e)));
+  }, []);
 
   if (error) return <Text>Could not load past decisions: {error}</Text>;
   if (!data) return <Text>Checking past decisions…</Text>;
   if (data.related.length === 0) {
     return (
-      <Section>
+      <Box>
         <Text>📋 Past decisions — none found for this issue.</Text>
         <Text>No earlier decision touches this topic. If this issue decides something, record it in Confluence with the Decision Log macro.</Text>
-      </Section>
+      </Box>
     );
   }
   return (
     <>
-      <Section>
+      <Box>
         <Text>📋 Past decisions — {data.related.length} found ({data.summary.current} current, {data.summary.superseded} superseded, {data.summary.expired} expired)</Text>
-      </Section>
-      <Section>
+      </Box>
+      <Box>
         {data.related.map((d) => (
           <Text key={d.id}>
             {d.title} — {d.decision} ({d.status}, {d.date}, {d.deciders.join(", ")})
           </Text>
         ))}
-      </Section>
-      <Section>
+      </Box>
+      <Box>
         <Text>Read the full record in Confluence before re-deciding this.</Text>
-      </Section>
+      </Box>
     </>
   );
 };
