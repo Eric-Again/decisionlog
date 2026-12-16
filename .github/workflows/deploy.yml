@@ -56,8 +56,6 @@ jobs:
       - name: Install Forge CLI
         run: npm install -g @forge/cli@16 --omit optional
       - run: forge settings set usage-analytics false
-      - name: Lint
-        run: forge lint
       - name: Register app (first run only)
         run: |
           if grep -q "your app id" manifest.yml; then
@@ -66,15 +64,25 @@ jobs:
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add manifest.yml
             git commit -m "Register Forge app id" || true
-            git push || true
+            # checkout runs detached, so plain `git push` has nowhere to go
+            git push origin HEAD:main || true
           else
             echo "App already registered, skipping."
           fi
+      - name: Lint
+        run: forge lint
       - name: Deploy
         run: forge deploy -e ${{ inputs.environment }}
       - name: Install on dev site (Jira)
         if: inputs.environment == 'development'
-        run: forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p jira
+        # Plain install fails when the app is already installed on the
+        # site ("already installed ... status COMPLETED") — fall back
+        # to an upgrade so re-runs stay green after a successful Deploy.
+        run: |
+          forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p jira || \
+          forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p jira --upgrade
       - name: Install on dev site (Confluence)
         if: inputs.environment == 'development'
-        run: forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p confluence
+        run: |
+          forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p confluence || \
+          forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p confluence --upgrade
