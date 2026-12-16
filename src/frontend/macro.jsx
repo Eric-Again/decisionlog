@@ -1,27 +1,19 @@
 import React, { useEffect, useState } from "react";
-import ForgeReconciler, { Text, Box, TextField, TextArea, Select, Option, Button } from "@forge/react";
+import ForgeReconciler, { Text, Box, Label, Textfield, TextArea, Button } from "@forge/react";
 import { invoke, view } from "@forge/bridge";
 
-// NOTE (2026-11-28): same fix as TriageGhost — the first version
-// imported `useProductContext` and `Section` from "@forge/react",
-// but the installed @forge/react 1.1.0 exports NEITHER, so the
-// component would throw on first render and the macro would stay
-// blank with zero function invocations. Context now comes from
-// `view.getContext()` (@forge/bridge), and Box is the container
-// (UI Kit 2 replaced Section with Box).
-//
-// Form components (2026-12-16) verified against the installed
-// @forge/react 1.1.0 itself, not current docs (which describe a
-// newer major with different names/props):
-//   out/components.d.ts + out/components.js export TextField,
-//   TextArea, Select, Option and Button.
-//   out/types/components.d.ts: TextField/TextArea take
-//   name, label, value, onChange(text: string); Select takes
-//   name, label, onChange(option: { label, value }) with Option
-//   children (label, value, defaultSelected); Button takes
-//   text (not children) and onClick.
-// textOf() also accepts a DOM-style event, in case the host passes
-// one instead of the typed string.
+// UI Kit host compatibility (2026-12-16): @forge/react 1.1.0
+// exported TextField, but the live Forge host rejected it with
+// "encountered unknown component TextField". Atlassian's current
+// UI Kit docs require @forge/react 10+; this app uses 12.6.2.
+// Verified in the installed package: Textfield (not TextField),
+// TextArea, Label, Button, Text and Box are host component names;
+// input onChange receives a serialisable event with
+// event.target.value; fields have no label prop, so each has a
+// visible Label with labelFor matching the field id; Button takes
+// children and isDisabled. Status stays a simple text field
+// (default "current") instead of Select, avoiding another
+// host-component and option-shape risk; the resolver validates it.
 const textOf = (v) => (typeof v === "string" ? v : v?.target?.value ?? "");
 const listOf = (s) => String(s || "").split(",").map((x) => x.trim()).filter(Boolean);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -83,7 +75,7 @@ const App = () => {
           decision: form.decision.trim(),
           deciders: listOf(form.deciders),
           date: form.date.trim(),
-          status: form.status || "current",
+          status: form.status.trim().toLowerCase() || "current",
           topics: listOf(form.topics),
         },
       });
@@ -115,7 +107,7 @@ const App = () => {
         {d.status === "superseded" ? <Text>This decision has been superseded — see the newer record before acting on it.</Text> : null}
         {d.status === "expired" ? <Text>This decision has expired — treat it as history, not a rule.</Text> : null}
         {message ? <Text>{message}</Text> : null}
-        <Button text="Update decision" onClick={() => { setMessage(null); setEditing(true); }} />
+        <Button onClick={() => { setMessage(null); setEditing(true); }}>Update decision</Button>
       </Box>
     );
   }
@@ -124,28 +116,35 @@ const App = () => {
     <Box>
       <Text>{d ? "📋 Decision Log — update this decision." : "📋 Decision Log — no decision recorded on this page yet."}</Text>
       <Text>Record one with a title, the decision, at least one decider, and a date. Topics are the words related Jira issues are matched on.</Text>
-      <TextField name="title" label="Title" isRequired value={form.title} onChange={set("title")} placeholder="e.g. Store decisions in Forge storage" />
-      <TextArea name="decision" label="Decision" isRequired value={form.decision} onChange={set("decision")} placeholder="What was decided, in one or two sentences." />
-      <TextField name="deciders" label="Deciders (comma separated)" isRequired value={form.deciders} onChange={set("deciders")} placeholder="e.g. Eric, Ada" />
-      <TextField name="date" label="Date (YYYY-MM-DD)" isRequired value={form.date} onChange={set("date")} />
-      <Select
-        name="status"
-        label="Status"
-        onChange={(option) => setForm((f) => ({ ...f, status: option?.value || "current" }))}
-      >
-        <Option label="Current" value="current" defaultSelected={form.status === "current"} />
-        <Option label="Superseded" value="superseded" defaultSelected={form.status === "superseded"} />
-        <Option label="Expired" value="expired" defaultSelected={form.status === "expired"} />
-      </Select>
-      <TextField name="topics" label="Topics (comma separated)" value={form.topics} onChange={set("topics")} placeholder="e.g. storage, forge, scope" />
+      <Box>
+        <Label labelFor="decision-title">Title</Label>
+        <Textfield id="decision-title" name="title" isRequired value={form.title} onChange={set("title")} placeholder="e.g. Store decisions in Forge storage" />
+      </Box>
+      <Box>
+        <Label labelFor="decision-text">Decision</Label>
+        <TextArea id="decision-text" name="decision" isRequired value={form.decision} onChange={set("decision")} placeholder="What was decided, in one or two sentences." />
+      </Box>
+      <Box>
+        <Label labelFor="decision-deciders">Deciders (comma separated)</Label>
+        <Textfield id="decision-deciders" name="deciders" isRequired value={form.deciders} onChange={set("deciders")} placeholder="e.g. Eric, Ada" />
+      </Box>
+      <Box>
+        <Label labelFor="decision-date">Date (YYYY-MM-DD)</Label>
+        <Textfield id="decision-date" name="date" isRequired value={form.date} onChange={set("date")} />
+      </Box>
+      <Box>
+        <Label labelFor="decision-status">Status (current, superseded or expired)</Label>
+        <Textfield id="decision-status" name="status" value={form.status} onChange={set("status")} />
+      </Box>
+      <Box>
+        <Label labelFor="decision-topics">Topics (comma separated)</Label>
+        <Textfield id="decision-topics" name="topics" value={form.topics} onChange={set("topics")} placeholder="e.g. storage, forge, scope" />
+      </Box>
       {message ? <Text>{message}</Text> : null}
-      <Button
-        text={saving ? "Saving…" : d ? "Save update" : "Record decision"}
-        appearance="primary"
-        disabled={saving}
-        onClick={save}
-      />
-      {d ? <Button text="Cancel" onClick={() => { setForm(formFrom(d)); setMessage(null); setEditing(false); }} /> : null}
+      <Button appearance="primary" isDisabled={saving} onClick={save}>
+        {saving ? "Saving…" : d ? "Save update" : "Record decision"}
+      </Button>
+      {d ? <Button onClick={() => { setForm(formFrom(d)); setMessage(null); setEditing(false); }}>Cancel</Button> : null}
     </Box>
   );
 };

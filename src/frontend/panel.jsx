@@ -2,13 +2,10 @@ import React, { useEffect, useState } from "react";
 import ForgeReconciler, { Text, Box } from "@forge/react";
 import { invoke, view } from "@forge/bridge";
 
-// NOTE (2026-11-28): same fix as TriageGhost — the first version
-// imported `useProductContext` and `Section` from "@forge/react",
-// but the installed @forge/react 1.1.0 exports NEITHER, so the
-// component would throw on first render and the panel/macro would
-// stay blank with zero function invocations. Context now comes
-// from `view.getContext()` (@forge/bridge), and Box is the
-// container (UI Kit 2 replaced Section with Box).
+// Current UI Kit (@forge/react 12.6.2): Text, Box and the default
+// ForgeReconciler were verified in the installed package. Context
+// comes from view.getContext() (@forge/bridge 7.5.1). A single Box
+// root is used instead of a fragment for the populated state.
 const App = () => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -32,7 +29,7 @@ const App = () => {
     );
   }
   return (
-    <>
+    <Box>
       <Box>
         <Text>📋 Past decisions — {data.related.length} found ({data.summary.current} current, {data.summary.superseded} superseded, {data.summary.expired} expired)</Text>
       </Box>
@@ -46,7 +43,7 @@ const App = () => {
       <Box>
         <Text>Read the full record in Confluence before re-deciding this.</Text>
       </Box>
-    </>
+    </Box>
   );
 };
 
