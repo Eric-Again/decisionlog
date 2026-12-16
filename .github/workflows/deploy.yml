@@ -75,16 +75,19 @@ jobs:
         run: forge lint
       - name: Deploy
         run: forge deploy -e ${{ inputs.environment }}
-      - name: Install on dev site (Jira)
+      - name: Install on dev site (Confluence, required)
         if: inputs.environment == 'development'
+        # Confluence is the required Atlassian app (manifest
+        # compatibility), so it must be installed before Jira can be
+        # connected as optional under the same installation ID.
         # Plain install fails when the app is already installed on the
         # site ("already installed ... status COMPLETED") — fall back
         # to an upgrade so re-runs stay green after a successful Deploy.
         run: |
-          forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p jira || \
-          forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p jira --upgrade
-      - name: Install on dev site (Confluence)
-        if: inputs.environment == 'development'
-        run: |
           forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p confluence || \
           forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p confluence --upgrade
+      - name: Install on dev site (Jira, optional)
+        if: inputs.environment == 'development'
+        run: |
+          forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p jira || \
+          forge install --non-interactive --confirm-scopes -e development -s ${{ inputs.site }} -p jira --upgrade
