@@ -1,5 +1,5 @@
 modules:
-  confluence:macro:
+  macro:
     - key: decision-log-macro
       resource: macro
       resolver:
