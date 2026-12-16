@@ -6,7 +6,8 @@ modules:
         function: resolver
       render: native
       title: Decision Log
-      description: Record a decision on this page — what was decided, who decided it, when — and see whether it still stands.
+      description: Record a decision on this page — what was decided, who decided it,
+        when — and see whether it still stands.
       icon: https://developer.atlassian.com/platform/forge/images/icons/macro-icon.svg
   jira:issuePanel:
     - key: decision-log-issue-panel
@@ -27,7 +28,7 @@ resources:
 app:
   runtime:
     name: nodejs24.x
-  id: <your app id — assigned by `forge create`, do not invent one>
+  id: ari:cloud:ecosystem::app/e60246c8-a455-4a97-9399-55d263c2fefd
   licensing:
     enabled: false
 permissions:
