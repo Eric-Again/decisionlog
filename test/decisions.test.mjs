@@ -2,7 +2,7 @@
 // Run with: node --test test/decisions.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateDecision, relevanceScore, relatedDecisions, stillTrueSummary } from "../src/decisions.js";
+import { validateDecision, relevanceScore, relatedDecisions, stillTrueSummary, extractText } from "../src/decisions.js";
 
 const full = {
   title: "Use Forge Storage for decisions",
@@ -61,4 +61,20 @@ test("stillTrueSummary counts by status", () => {
     { ...full, status: "current" },
   ]);
   assert.deepEqual(s, { total: 4, current: 2, superseded: 1, expired: 1 });
+});
+
+test("extractText flattens a Jira ADF description so topics can match it", () => {
+  const adf = {
+    type: "doc",
+    version: 1,
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: "Steps to reproduce, scope stated, impact in one sentence." }] },
+    ],
+  };
+  const text = extractText(adf);
+  assert.ok(text.includes("scope"));
+  const d = { ...full, title: "Scope first", topics: ["scope", "impact"] };
+  assert.ok(relevanceScore(d, { title: "Test issue for TriageGhost", description: text, labels: [] }) > 0);
+  assert.equal(extractText(null), "");
+  assert.equal(extractText("plain"), "plain");
 });
