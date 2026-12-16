@@ -51,10 +51,3 @@ export async function getRelated(payload) {
   }
   return { related: relatedDecisions(all, context, 3), summary: stillTrueSummary(all) };
 }
-
-export const handler = async (req) => {
-  const payload = typeof req?.payload === "string" ? JSON.parse(req.payload) : (req?.payload || {});
-  if (req?.payload?.method === "saveDecision" || payload.method === "saveDecision") return await saveDecision(payload);
-  if (req?.payload?.method === "getRelated" || payload.method === "getRelated") return await getRelated(payload);
-  return await getDecision(payload);
-};
