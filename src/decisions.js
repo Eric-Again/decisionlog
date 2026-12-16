@@ -20,6 +20,19 @@ export function validateDecision(d = {}) {
   return { valid: missing.length === 0, missing };
 }
 
+// Jira descriptions arrive as ADF (a JSON tree), not plain text.
+// Same extractor as the live TriageGhost resolver.
+export function extractText(node) {
+  if (!node) return "";
+  if (typeof node === "string") return node;
+  if (Array.isArray(node)) return node.map(extractText).join(" ");
+  if (typeof node === "object") {
+    if (typeof node.text === "string") return node.text;
+    if (Array.isArray(node.content)) return node.content.map(extractText).join(" ");
+  }
+  return "";
+}
+
 function words(text) {
   return String(text || "").toLowerCase().replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter((w) => w.length > 2);
 }
